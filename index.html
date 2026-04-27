@@ -1415,7 +1415,7 @@ options:[
 "訂單組裝（Assembly to Order）",
 "訂單設計（Design to Order）"
 ],
-answer:"訂單組裝（Make to Order）"
+answer:"訂單組裝（Assembly to Order）"
 },
 
 {
@@ -2137,7 +2137,7 @@ options:[
 "等級3 輕微",
 "等級1 非常嚴重"
 ],
-answer:"等級1 嚴重"
+answer:"等級2 嚴重"
 },
 
 //part5 = 
@@ -2314,10 +2314,10 @@ answer:"知識獲得 → 知識轉換 → 知識擴散 → 知識應用"
 id:18,
 question:"目前企業電子化的重點除在 ERP（企業資源規劃）外，主要著重在四個方面：SCM（供應鏈管理）、CRM（顧客關係管理）、KM（知識管理）和 BI（商業智慧），關於以下四點的敘述，哪一項是錯誤的？？",
 options:[
-"SCM：整合採購、生產和配送",
-"KM：提供知識平台",
-"CRM：一對一行銷",
-"BI：支援決策"
+"SCM：整合採購、生產和顧客服務的整合流程，以提供顧客相關產品及服務的採購、生產和配送等活動",
+"KM：具備智慧型內容的共同資訊存取平台，並針對組織性的知識進行個人化及可攜式存取的單一定點",
+"CRM：強調顧客與企業間流程之自動化，以做到一對一的行銷",
+"BI：包含資料倉儲、線上分析處理以及資料探勘的技術架構，用以調整企業營運策略方針的輔助工具"
 ],
 answer:"KM：具備智慧型內容的共同資訊存取平台，並針對組織性的知識進行個人化及可攜式存取的單一定點"
 },
@@ -2384,7 +2384,28 @@ answer:"商業智慧（BI）"
 
 ];
 
+allQuestions.forEach((q, index) => {
 
+  const options = q.options.map(o => o.trim());
+  const answer = q.answer.trim();
+
+  // 1️⃣ 答案不存在
+  if (!options.includes(answer)) {
+    console.log(`❌ 第 ${index + 1} 題：答案不在選項中`);
+  }
+
+  // 2️⃣ 選項重複
+  const unique = new Set(options);
+  if (unique.size !== options.length) {
+    console.log(`⚠️ 第 ${index + 1} 題：選項有重複`);
+  }
+
+  // 3️⃣ 選項太少
+  if (options.length < 2) {
+    console.log(`⚠️ 第 ${index + 1} 題：選項異常`);
+  }
+
+});
 
 let questions=[];
 let current=0;
