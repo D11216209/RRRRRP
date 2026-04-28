@@ -6,29 +6,26 @@
     <style>
         :root { --bg:#121212; --card:#1e1e1e; --text:#e0e0e0; --green:#22c55e; --red:#ef4444; --blue:#3b82f6; }
         body{ background:var(--bg); color:var(--text); font-family:sans-serif; display:flex; justify-content:center; padding:20px; }
-        .container{max-width:600px; width:100%;}
-        .card{background:var(--card); padding:25px; border-radius:12px; box-shadow:0 4px 15px rgba(0,0,0,0.5);}
+        .container{ max-width:600px; width:100%; }
+        .card{ background:var(--card); padding:25px; border-radius:12px; box-shadow:0 4px 15px rgba(0,0,0,0.5); text-align: center; }
         .option{ width:100%; padding:12px; margin:6px 0; background:#2d2d2d; border:1px solid #444; border-radius:8px; cursor:pointer; color:#fff; text-align:left; transition: 0.2s; }
         .option:hover{ background:#3d3d3d; border-color:var(--blue); }
-        .correct{background:var(--green)!important; border-color:var(--green)!important;}
-        .wrong{background:var(--red)!important; border-color:var(--red)!important;}
+        .correct{ background:var(--green)!important; border-color:var(--green)!important; }
+        .wrong{ background:var(--red)!important; border-color:var(--red)!important; }
         .btn{ width:100%; padding:12px; margin-top:10px; border:none; border-radius:8px; cursor:pointer; font-weight:bold; color:white; }
-        .blue{background:var(--blue);}
-        .green{background:var(--green);}
-        .red{background:var(--red);}
+        .blue{ background:var(--blue); }
+        .green{ background:var(--green); }
+        .red{ background:var(--red); }
     </style>
 </head>
-
 <body>
 <div class="container">
     <div class="card" id="mainCard"></div>
 </div>
 
 <script>
-// (題庫資料請保持你原本的 allQuestions 陣列不變，為了篇幅這裡簡略)
 const allQuestions = [
-    // ... 請將你原本那 196 題的陣列內容填在這裡 ...
-  
+
 //PART 1
 {
 id:1,
@@ -2369,7 +2366,6 @@ options:[
 ],
 answer:"供應鏈的供貨行為"
 },
-
 {
 id:25,
 question:"平衡計分卡常運用在何系統模組中作為提供管理工具",
@@ -2382,140 +2378,146 @@ options:[
 answer:"商業智慧（BI）"
 }
 
-];
+]; // 👈 陣列結束
 
-allQuestions.forEach((q, index) => {
+let doneSet = new Set();
+let questions = [];
+let current = 0;
+let score = 0;
+let wrongList = [];
 
-  const options = q.options.map(o => o.trim());
-  const answer = q.answer.trim();
-
-  // 1️⃣ 答案不存在
-  if (!options.includes(answer)) {
-    console.log(`❌ 第 ${index + 1} 題：答案不在選項中`);
-  }
-
-  // 2️⃣ 選項重複
-  const unique = new Set(options);
-  if (unique.size !== options.length) {
-    console.log(`⚠️ 第 ${index + 1} 題：選項有重複`);
-  }
-
-  // 3️⃣ 選項太少
-  if (options.length < 2) {
-    console.log(`⚠️ 第 ${index + 1} 題：選項異常`);
-  }
-
-});
-
-let questions=[];
-let current=0;
-let score=0;
-let wrongList=[];
-
+// 1. 主選單
 function showMenu(){
-  document.getElementById("mainCard").innerHTML=`
-    <h2>ERP 題庫系統</h2>
-    <button class="btn blue" onclick="startQuiz('all')">全部練習</button>
-    <button class="btn blue" onclick="startQuiz('random25')">隨機25題</button>
-    <button class="btn blue" onclick="startQuiz('random50')">隨機50題</button>
-    <button class="btn red" onclick="startWrong()">錯題重練 (${wrongList.length}題)</button>
-    <button class="btn red" onclick="showWrong()">查看錯題</button>
-  `;
+    const remaining = allQuestions.length - doneSet.size;
+    document.getElementById("mainCard").innerHTML=`
+        <h2>ERP 題庫系統</h2>
+        <p>題庫總數：${allQuestions.length} 題</p>
+        <p style="color:var(--blue);">剩餘未做：${remaining} 題</p>
+        <button class="btn blue" onclick="chooseMode('random25')">隨機 25 題</button>
+        <button class="btn blue" onclick="chooseMode('random50')">隨機 50 題</button>
+        <button class="btn blue" onclick="startQuiz('all', false)">全部練習</button>
+        <button class="btn red" onclick="startWrong()">錯題重練 (${wrongList.length}題)</button>
+        <button class="btn red" onclick="showWrong()">查看錯題</button>
+        <button class="btn" style="background:#555" onclick="resetProgress()">重置練習進度</button>
+    `;
 }
 
-// 【新增】清空錯題功能
-function clearWrongList() {
-    if(confirm("確定要清空所有錯題紀錄嗎？")) {
-        wrongList = [];
-        alert("錯題紀錄已清空！");
+// 【新增】清空已做紀錄功能
+function resetProgress() {
+    if(confirm("確定要清空所有「已做過的題目」紀錄嗎？這會將進度歸零。")) {
+        doneSet.clear();
+        alert("已重置練習進度！");
         showMenu();
     }
 }
 
-function startQuiz(mode){
-  if(allQuestions.length===0){ alert("請先加入題庫"); return; }
-  if(mode==="random25") questions=shuffle([...allQuestions]).slice(0,25);
-  else if(mode==="random50") questions=shuffle([...allQuestions]).slice(0,50);
-  else questions=[...allQuestions];
-  current=0; score=0;
-  showQuestion();
+// 2. 選擇模式
+function chooseMode(mode){
+    document.getElementById("mainCard").innerHTML=`
+        <h3>請選擇練習範圍</h3>
+        <button class="btn green" onclick="startQuiz('${mode}', true)">排除已做過的</button>
+        <button class="btn blue" onclick="startQuiz('${mode}', false)">包含所有題目</button>
+        <button class="btn red" onclick="showMenu()">返回主頁</button>
+    `;
 }
 
-function startWrong(){
-  if(wrongList.length === 0){ alert("目前沒有錯題"); return; }
-  questions = wrongList.map(w => w.question);
-  current = 0; score = 0;
-  showQuestion();
+// 3. 開始測驗
+function startQuiz(mode, excludeDone){
+    let source = [...allQuestions];
+    if(excludeDone) source = source.filter(q => !doneSet.has(q.id));
+    
+    if(source.length === 0) { alert("沒有題目可做了！請重置進度。"); showMenu(); return; }
+
+    if(mode === "random25") questions = shuffle(source).slice(0, 25);
+    else if(mode === "random50") questions = shuffle(source).slice(0, 50);
+    else questions = shuffle(source);
+
+    current = 0; score = 0;
+    showQuestion();
 }
 
+// 4. 顯示題目
 function showQuestion(){
-  const q=questions[current];
-  document.getElementById("mainCard").innerHTML=`
-    <h3>第 ${current+1} / ${questions.length} 題</h3>
-    <p>${q.question}</p>
-    ${q.options.map(opt=>`
-      <button class="option" onclick="selectAnswer(this,'${opt.replace(/'/g,"\\'")}')">${opt}</button>
-    `).join("")}
-    <p>分數：${score}</p>
-    <button class="btn red" onclick="showMenu()">回主畫面</button>
-  `;
+    const q = questions[current];
+    document.getElementById("mainCard").innerHTML=`
+        <h3>第 ${current+1} / ${questions.length} 題</h3>
+        <p>${q.question}</p>
+        ${q.options.map(opt=>`
+            <button class="option" onclick="selectAnswer(this,'${opt.replace(/'/g,"\\'")}')">${opt}</button>
+        `).join("")}
+        <p>分數：${score}</p>
+        <button class="btn red" onclick="endQuiz()" style="margin-top:20px;">提早交卷</button>
+        <button class="btn blue" onclick="showMenu()">回主畫面</button>
+    `;
 }
 
-function selectAnswer(btn,ans){
-  const q=questions[current];
-  const buttons=document.querySelectorAll(".option");
-  buttons.forEach(b=>b.disabled=true);
+// 5. 作答邏輯
+function selectAnswer(btn, ans){
+    const q = questions[current];
+    const buttons = document.querySelectorAll(".option");
+    buttons.forEach(b => b.disabled = true);
+    doneSet.add(q.id);
 
-  if(ans===q.answer){
-    btn.classList.add("correct");
-    score++;
-    updateScore();
-    setTimeout(nextQuestion, 500);
-  } else {
-    btn.classList.add("wrong");
-    buttons.forEach(b=>{ if(b.innerText.trim() === q.answer.trim()) b.classList.add("correct"); });
-    if(!wrongList.some(w => w.question.id === q.id)) wrongList.push({ question: q });
-    document.getElementById("mainCard").innerHTML+=`<button class="btn blue" onclick="nextQuestion()">下一題</button>`;
-  }
+    if(ans.trim() === q.answer.trim()){
+        btn.classList.add("correct");
+        score++;
+        updateScore();
+        setTimeout(nextQuestion, 500);
+    } else {
+        btn.classList.add("wrong");
+        buttons.forEach(b => { if(b.innerText.trim() === q.answer.trim()) b.classList.add("correct"); });
+        if(!wrongList.some(w => w.id === q.id)) wrongList.push(q);
+        document.getElementById("mainCard").innerHTML += `<button class="btn blue" onclick="nextQuestion()">下一題</button>`;
+    }
 }
 
 function updateScore(){
-  const scoreEl=document.querySelector("p:last-of-type");
-  if(scoreEl) scoreEl.innerText=`分數：${score}`;
+    const el = document.querySelector("p:last-of-type");
+    if(el) el.innerText = `分數：${score}`;
 }
 
 function nextQuestion(){
-  current++;
-  if(current<questions.length) showQuestion();
-  else showResult();
+    current++;
+    if(current < questions.length) showQuestion();
+    else showResult();
 }
 
+function endQuiz(){ showResult(); }
+
 function showResult(){
-  document.getElementById("mainCard").innerHTML=`
-    <h2>測驗完成</h2>
-    <p>分數：${score} / ${questions.length}</p>
-    <button class="btn blue" onclick="showWrong()">查看錯題</button>
-    <button class="btn green" onclick="showMenu()">回主畫面</button>
-  `;
+    document.getElementById("mainCard").innerHTML=`
+        <h2>測驗完成</h2>
+        <p>得分：${score} / ${questions.length}</p>
+        <button class="btn blue" onclick="showWrong()">查看錯題</button>
+        <button class="btn green" onclick="showMenu()">回主畫面</button>
+    `;
+}
+
+function startWrong(){
+    if(wrongList.length === 0){ alert("目前沒有錯題"); return; }
+    questions = [...wrongList];
+    current = 0; score = 0;
+    showQuestion();
 }
 
 function showWrong(){
-  if(wrongList.length===0){
-    document.getElementById("mainCard").innerHTML=`<h3>沒有錯題 👍</h3><button class="btn green" onclick="showMenu()">回主畫面</button>`;
-    return;
-  }
-  document.getElementById("mainCard").innerHTML=`
-    <h3>錯題總覽 (${wrongList.length}題)</h3>
-    ${wrongList.map(item => `<div style="margin-bottom:15px; border-bottom:1px solid #444; padding-bottom:5px;">
-        <p>${item.question.question}</p>
-        <p style="color:#22c55e;">正確答案：${item.question.answer}</p>
-    </div>`).join("")}
-    <button class="btn red" onclick="clearWrongList()">清空錯題紀錄</button>
-    <button class="btn green" onclick="showMenu()">回主畫面</button>
-  `;
+    if(wrongList.length === 0){ alert("沒有錯題"); showMenu(); return; }
+    document.getElementById("mainCard").innerHTML=`
+        <h3>錯題總覽 (${wrongList.length}題)</h3>
+        ${wrongList.map(q => `
+            <div style="margin-bottom:15px; border-bottom:1px solid #444; text-align:left;">
+                <p>${q.question}</p>
+                <p style="color:var(--green);">正確答案：${q.answer}</p>
+            </div>
+        `).join("")}
+        <button class="btn red" onclick="wrongList=[]; showMenu(); alert('已清空');">清空所有錯題</button>
+        <button class="btn green" onclick="showMenu()">回主畫面</button>
+    `;
 }
 
 function shuffle(arr){ return arr.sort(()=>Math.random()-0.5); }
+// 自動補 ID
+allQuestions.forEach((q, i) => { q.id = i; });
 showMenu();
 </script>
 </body>
